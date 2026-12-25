@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 596 106">
+<defs>
+<linearGradient id="ice" x1="0" x2="0" y1="0" y2="1"><stop stop-color="white"/><stop offset=".54" stop-color="#fcfbff"/><stop offset="1" stop-color="#e7e1ff"/></linearGradient>
+<g id="letters">
+<path d="M0 0h31l21 63L73 0h30L68 95H35Z"/>
+<path d="M111 0h83v22h-54v14h47v21h-47v16h54v22h-83Z"/>
+<path d="M202 0h35l18 27 18-27h34l-34 46 36 49h-36l-19-29-19 29h-35l37-49Z"/>
+<path d="M316 0h29v95h-29Z"/>
+<path d="M358 0h29v67l6 5h24l6-5V0h29v78l-17 17h-60l-17-17Z"/>
+<path d="M466 0h36l29 51 29-51h36v95h-28V41l-26 46h-22l-26-46v54h-28Z"/>
+</g></defs>
+<use href="#letters" fill="#604c9e" y="9"/><use href="#letters" fill="#a997d9" y="6"/><use href="#letters" fill="url(#ice)"/>
+</svg>
