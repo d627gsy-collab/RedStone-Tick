@@ -1,0 +1,23 @@
+/* Release cards */
+article:not([hidden]){display:flex;flex-direction:column;background:#141316}
+article:hover{border-color:color-mix(in srgb,var(--mod),transparent 40%)}
+article a.overview{height:auto;flex:1;padding:0}
+.cover{aspect-ratio:1.9;background-position:87% 50%;background-size:cover;position:relative}
+.cover:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 62%,#141316)}
+article h3,article p,.release{margin-inline:clamp(16px,1.42vw,24px)}
+article h3{margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+article h3 svg{color:var(--mod);transition:.25s}
+article:hover h3 svg{translate:4px}
+article p{font-size:.955rem;line-height:1.52;color:#bdbcc3}
+.release{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff12;padding:13px 0}
+.release small{margin:0;color:#d4cfd6;letter-spacing:.015em}
+article a.get{height:34px;padding:0 10px;display:inline-flex;flex-direction:row;align-items:center;gap:7px;border-radius:8px;color:var(--mod);background:color-mix(in srgb,var(--mod) 10%,transparent);font:700 .82rem Label}
+article a.get:hover{color:#0a0a0b;background:var(--mod)}
+.get svg{width:15px;height:15px}
+.heart{background:#0d0c1199;border:1px solid #fff3;color:#fff;backdrop-filter:blur(8px)}
+.heart:hover{background:#181519}
+@media(min-width:851px) and (max-width:1070px){article .release small{font-size:.74rem}article a.get{padding:0 6px;gap:4px}}
+@media(max-width:640px){article h3,article p,.release{margin-inline:12px}article p{font-size:.86rem;margin-bottom:15px}article .cover{aspect-ratio:1.46;background-position:80% 50%}article h3 svg{display:none}.heart{width:32px;height:32px;top:7px;right:7px}.release{flex-wrap:wrap;gap:8px;padding:10px 0 12px}.release small{font-size:.76rem}article a.get{width:100%;justify-content:center;height:36px}article a.get:after{content:"Скачать";order:-1}.get svg{order:-2}}
+@media(max-width:350px){.cards{grid-template-columns:1fr}article .cover{aspect-ratio:2}}
+
+@media(max-width:440px){.eyebrow{font-size:.68rem;letter-spacing:.11em}}

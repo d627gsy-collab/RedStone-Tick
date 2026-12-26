@@ -1,0 +1,29 @@
+@font-face{font-family:RST;src:url(head.woff);font-weight:700;font-display:swap}
+.rst{display:inline-flex;align-items:center;font:700 1.18rem RST,sans-serif;letter-spacing:-.055em;gap:5px;color:white;white-space:nowrap}
+.rst img{margin-right:5px;object-fit:contain}
+.rst span{color:#ff484e}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.related{padding-block:52px 78px;border-top:1px solid #ffffff16}
+.moremods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.moremods a{display:flex;position:relative;align-items:end;justify-content:space-between;isolation:isolate;overflow:hidden;padding:22px;border-radius:17px;border:1px solid #ffffff24;font:700 clamp(1.23rem,1.6vw,1.6rem) RST,sans-serif;letter-spacing:-.045em;min-height:clamp(125px,12.6vw,195px)}
+.moremods .backdrop,.moremods a:after{content:"";position:absolute;inset:0;z-index:-1;background-position:91% center;background-size:cover;transition:transform .35s}
+.moremods a:after{background:linear-gradient(12deg,#070911 0%,#0809139c 34%,transparent 80%)}
+.moremods a:hover{border-color:var(--mod)}
+.moremods a:hover .backdrop{transform:scale(1.07)}
+.moremods svg{color:var(--mod);width:24px;height:24px}
+dl,dd{margin:0}
+dl>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #ffffff1a}
+dl>div:first-child{padding-top:0}
+dd kbd{display:inline-block;white-space:nowrap}
+.vexium .note p.meta{font-size:.82rem;line-height:1.5;margin:12px 0 0}
+.vexium .copy p{max-width:510px}
+.vexium #source .button{width:100%;overflow-wrap:anywhere}
+.vexium .rst{font-size:1.12rem}
+@media(max-width:950px){.rst,.vexium .rst{font-size:1rem}.rst img{width:30px;height:30px}.vexium dl{margin-top:28px}.moremods a{padding:17px}}
+@media(max-width:700px){.moremods{grid-template-columns:1fr;gap:12px}.moremods a{min-height:116px;background:#090a0d}.moremods .backdrop{background-size:cover;background-position:74% 44%}.related{padding-block:36px}.rst,.vexium .rst{font-size:1rem;gap:3px}.rst img{margin-right:4px}}
+@media(max-width:380px){.rst,.vexium .rst{font-size:.9rem}.rst img{width:24px;height:24px}}
+
+.rst span{font-size:inherit}
+.vexium .note .filelinks{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.95rem;margin-top:12px}
+.vexium .note .filelinks a{font:700 .95rem Manrope,sans-serif;text-decoration:none}
+.vexium .note .filelinks a:hover{text-decoration:underline}
