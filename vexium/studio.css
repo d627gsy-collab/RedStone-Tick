@@ -7,12 +7,12 @@ h1{filter:drop-shadow(0 3px 0 var(--tone)) drop-shadow(0 5px 18px color-mix(in s
 .landscape{scale:1.025;transition:translate .5s ease-out,filter .5s;overflow:hidden}
 .aurora{position:absolute;inset:-20% -10% 47% 20%;background:repeating-linear-gradient(102deg,#ba77ff11 1%,#de73ff44 3%,transparent 5%),linear-gradient(178deg,transparent 30%,#8437fc88 68%,#64b5ff40 78%,transparent 95%);filter:blur(14px);mask-image:radial-gradient(ellipse,#000,transparent 70%);mix-blend-mode:screen;animation:sway 9s infinite alternate ease-in-out}
 @keyframes sway{from{transform:translate(-9%,9%) rotate(-24deg);opacity:.28}to{transform:translate(8%,-3%) rotate(-9deg);opacity:1}}
-[data-scene=night]{background-image:url(world.png)}
-[data-scene=day],[data-scene=evening],:root:not([data-time=night]) .landscape{background-image:url(day.png)}
+[data-scene=night]{background-image:url(world.webp)}
+[data-scene=day],[data-scene=evening],:root:not([data-time=night]) .landscape{background-image:url(day.webp)}
 :root:not([data-time=night]) .aurora{display:none}
 :root:not([data-time=night]) .landscape:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#090b22be,transparent 68%)}
-[data-time=evening] .landscape,[data-scene=evening]{background-image:linear-gradient(#71194288,#ff76289c 48%,#180c36aa),url(day.png);background-blend-mode:multiply,normal;filter:sepia(.52) saturate(1.7)}
-:root[data-time=evening] .landscape{background-image:linear-gradient(#9133478a,#ff8538b5 48%,#220837ad),url(day.png)}
+[data-time=evening] .landscape,[data-scene=evening]{background-image:linear-gradient(#71194288,#ff76289c 48%,#180c36aa),url(day.webp);background-blend-mode:multiply,normal;filter:sepia(.52) saturate(1.7)}
+:root[data-time=evening] .landscape{background-image:linear-gradient(#9133478a,#ff8538b5 48%,#220837ad),url(day.webp)}
 .tools{display:flex;align-items:center;gap:4px;position:absolute;bottom:6%;right:0;padding:4px 6px;background:#0d0d1dc4;border:1px solid #ffffff36;backdrop-filter:blur(18px);border-radius:26px}
 .tools button{position:static;padding:7px 12px;border-radius:20px;font:700 .88rem Manrope;min-height:36px;border:0;background:none;backdrop-filter:none}
 .tools button:hover{background:#ffffff20}
@@ -24,9 +24,9 @@ h1{filter:drop-shadow(0 3px 0 var(--tone)) drop-shadow(0 5px 18px color-mix(in s
 #studio{padding-top:0}
 #studio p{margin-block:12px 26px}
 .compare,.thumbs button,#stage{position:relative;overflow:hidden;background-size:cover;background-position:center;border-radius:18px;isolation:isolate}
-.compare{--split:50%;aspect-ratio:2.25;background-image:url(day.png)}
+.compare{--split:50%;aspect-ratio:2.25;background-image:url(day.webp)}
 .night,.compare input,.compare i{position:absolute;inset:0}
-.night{background:url(world.png) center/cover;clip-path:inset(0 0 0 var(--split))}
+.night{background:url(world.webp) center/cover;clip-path:inset(0 0 0 var(--split))}
 .compare input{opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize}
 .compare:focus-within{outline:2px solid var(--violet)}
 .compare span{position:absolute;top:15px;left:15px;background:#090919ca;border-radius:12px;padding:5px 13px;font-size:.875rem}

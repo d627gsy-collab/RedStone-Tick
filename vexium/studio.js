@@ -38,7 +38,7 @@ $('#apply').onclick=()=>{setTime(scene);viewer.close();location.hash='home'};
 $('#filepick').onchange=e=>{
   const link=$('#source a'), file=e.target.value;
   link.href=file;link.download=file;link.textContent=file.endsWith('.jar')?'Скачать Vexium 6.0.0':'Скачать '+file;
-  $('#source [data-jar-status]').textContent='';
+
 };
 if(!reduced){
   const sceneLayer=$('.landscape');

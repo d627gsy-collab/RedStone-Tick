@@ -92,7 +92,7 @@ import org.slf4j.LoggerFactory;
  * VEXIUM client-side mod for Minecraft 1.21.11, Yarn 1.21.11+build.6,
  * Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11 and Java 21.
  *
- * VEXIUM client modules, the module center and extra screens live in this one Java source file.
+ * VEXIUM 3.0.1. All modules use the same controls in local and multiplayer worlds.
  * Inventory operations use normal ScreenHandler slot actions; time and weather changes
  * are local visual overrides and do not send world commands.
  */
@@ -108,7 +108,7 @@ public final class VexiumClient implements ClientModInitializer {
     private static boolean menuKeyWasDown;
     private static List<String> profileCache = List.of();
 
-    // Hold C for smooth zoom. Original FOV is restored when released/disabled.
+    // Hold the configured key (C by default) for smooth zoom. Original FOV is restored when released/disabled.
     private static boolean zoomOverridden;
     private static int oldZoomFov = 70;
     private static float zoomCurrentFov = 70.0f;
@@ -147,7 +147,11 @@ public final class VexiumClient implements ClientModInitializer {
     private static int snowTick;
     private static ClientPlayerEntity automationPlayer;
     private static int eatSlot = -1, eatPreviousSlot = -1, eatTicks, eatCooldown;
-    private static boolean eatOwnsKey;
+    private static ClientWorld automationWorld;
+    private static boolean suppliedUse;
+    private static ItemStack eatingFood = ItemStack.EMPTY;
+    private static FishingBobberEntity reeledHook;
+    private static int recastSlot = -1;
     private static int fishDelay, fishWait;
     private static boolean fishRecast;
     private static Field biteField;
@@ -169,12 +173,21 @@ public final class VexiumClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             releaseVisuals(client.world);
             startSprintInput(client);
+            startEatingInput(client);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(SnowCover::draw);
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof InventoryScreen inventory) SortSession.attach(client, inventory);
         });
         ClientTickEvents.END_CLIENT_TICK.register(VexiumClient::onClientTick);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            restoreClientState(client);
+            restoreOptions(client);
+            previousPlayer = null;
+            sessionTicks = sampleCursor = 0;
+            Arrays.fill(samples, 0);
+            notices.clear();
+        });
         // Restore the user's real gamma before Minecraft writes its options on exit.
         ClientLifecycleEvents.CLIENT_STOPPING.register(VexiumClient::restoreClientState);
         ClientLifecycleEvents.CLIENT_STOPPING.register(VexiumClient::restoreOptions);
@@ -262,8 +275,10 @@ public final class VexiumClient implements ClientModInitializer {
         if (client == null) return;
 
         finishSprintInput(client);
+        releaseEatingInput(client);
         boolean menuDown = isKeyDown(client, MENU_KEY);
-        if (menuDown && !menuKeyWasDown && client.isWindowFocused()) {
+        if (menuDown && !menuKeyWasDown && client.isWindowFocused() && client.getOverlay() == null
+                && !(client.currentScreen instanceof VexiumScreen menu && menu.waiting >= 0)) {
             if (client.currentScreen instanceof VexiumScreen) {
                 client.setScreen(null);
             } else if (client.currentScreen == null) {
@@ -279,7 +294,7 @@ public final class VexiumClient implements ClientModInitializer {
         updateLocalTimeAndWeather(client);
         updateSnowParticles(client);
         SnowCover.tick(client);
-        updateLocalAutomation(client);
+        updateAutomation(client);
         tickTools(client);
     }
 
@@ -289,15 +304,12 @@ public final class VexiumClient implements ClientModInitializer {
     }
 
     // ---------------------------------------------------------------------
-    // AUTO SORT
-    // ---------------------------------------------------------------------
-
-    // ---------------------------------------------------------------------
     // ZOOM AND INVENTORY MODULES
     // ---------------------------------------------------------------------
 
     private static void updateZoom(MinecraftClient client) {
         if (client.options == null) return;
+        if (client.currentScreen != null || client.world == null || !client.isWindowFocused()) { restoreZoom(client); return; }
         boolean zoomDown = S.zoom && client.player!=null && client.isWindowFocused() && client.currentScreen == null
                 && bound(client, ZOOM);
         if (zoomDown && !zoomOverridden) {
@@ -326,8 +338,10 @@ public final class VexiumClient implements ClientModInitializer {
 
     private static void updateAutoTool(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
-        if (guarded(client) || !client.isWindowFocused() || eatSlot >= 0 || !S.autoTool || player == null || client.world == null || client.currentScreen != null
-                || client.interactionManager == null || !client.options.attackKey.isPressed()) return;
+        if (!client.isWindowFocused() || client.isPaused() || client.getOverlay()!=null
+                || eatSlot >= 0 || !S.autoTool || player == null || client.world == null || client.currentScreen != null
+                || client.interactionManager == null || !player.isAlive() || player.isSpectator()
+                || player.isUsingItem() || !client.options.attackKey.isPressed()) return;
         if (!(client.crosshairTarget instanceof BlockHitResult hit)
                 || hit.getType() != HitResult.Type.BLOCK) return;
 
@@ -337,13 +351,13 @@ public final class VexiumClient implements ClientModInitializer {
         var inventory = player.getInventory();
         int currentSlot = inventory.getSelectedSlot();
         ItemStack current = inventory.getStack(currentSlot);
-        float bestScore = fragile(current) ? -1 : toolScore(current, state);
+        float bestScore = fragile(current) ? 0f : Math.max(1f, toolScore(current, state));
         int bestSlot = currentSlot;
         for (int slot = 0; slot < 9; slot++) {
             ItemStack candidate = inventory.getStack(slot);
             if (candidate.isEmpty() || fragile(candidate)) continue;
             float score = toolScore(candidate, state);
-            if (score > bestScore + 0.001f) {
+            if (score > 1f && score > bestScore + 0.001f) {
                 bestScore = score;
                 bestSlot = slot;
             }
@@ -370,7 +384,7 @@ public final class VexiumClient implements ClientModInitializer {
             sprintOwner = null;
             return;
         }
-        boolean run = S.autoSprint && !guarded(client) && client.currentScreen == null && client.isWindowFocused()
+        boolean run = S.autoSprint && client.world != null && client.getOverlay() == null && client.currentScreen == null && client.isWindowFocused()
                 && !client.isPaused() && p.isAlive() && !p.isSpectator() && !p.hasVehicle()
                 && !p.getAbilities().flying && !p.isGliding() && !p.isSneaking()
                 && keys.forwardKey.isPressed() && !keys.backKey.isPressed() && !keys.sneakKey.isPressed()
@@ -535,7 +549,7 @@ public final class VexiumClient implements ClientModInitializer {
         final PlayerScreenHandler handler;
         ItemStack[] expected;
         SortPlan plan;
-        boolean preview;
+        boolean preview, verifying;
         int next, delay, held = -1, noticeTicks;
         String notice = "";
 
@@ -550,7 +564,7 @@ public final class VexiumClient implements ClientModInitializer {
             boolean fresh = sorting == null || sorting.screen != screen;
             if (fresh) sorting = new SortSession(client,screen);
             SortSession s = sorting;
-            if (fresh && S.autoSort && S.sortOnOpen && !guarded(client)) {
+            if (fresh && S.autoSort && S.sortOnOpen) {
                 if (s.ready()) s.prepare(false, 10);
                 else if (s.bookOpen()) s.stop("AutoSort · закройте книгу рецептов");
             }
@@ -575,7 +589,7 @@ public final class VexiumClient implements ClientModInitializer {
 
         boolean ready() {
             var p = client.player;
-            return client.currentScreen == screen && client.isWindowFocused()
+            return client.currentScreen == screen && client.isWindowFocused() && client.world != null && client.getOverlay() == null
                     && p != null && p.isAlive() && !p.isCreative() && !p.isSpectator()
                     && handler == p.currentScreenHandler && handler == p.playerScreenHandler
                     && client.interactionManager != null && handler.getCursorStack().isEmpty()
@@ -597,6 +611,7 @@ public final class VexiumClient implements ClientModInitializer {
             expected = new ItemStack[GRID_SIZE];
             for (int i=0; i<GRID_SIZE; i++) expected[i] = stack(i).copy();
             plan = new SortPlan(expected);
+            verifying = false;
             preview = show;
             next = noticeTicks = 0;
             delay = wait;
@@ -605,7 +620,7 @@ public final class VexiumClient implements ClientModInitializer {
 
         void stop(String text) {
             plan = null;
-            preview = false;
+            preview = verifying = false;
             notice = text;
             noticeTicks = 32;
         }
@@ -616,15 +631,21 @@ public final class VexiumClient implements ClientModInitializer {
 
         boolean key(KeyInput key) {
             int k = key.key();
+            if (k < 0) { cancel(); return true; }
             if (held == k) return false;
             if (!S.autoSort && !preview && k != S.keys[PREVIEW]) return true;
-            if (!ready() || client.options.inventoryKey.matchesKey(key)) { cancel(); return true; }
+            if (client.options.inventoryKey.matchesKey(key)) { cancel(); return true; }
+            if (!ready()) {
+                if (bookOpen() && (k == S.keys[PREVIEW] || k == S.keys[SORT])) stop("Закройте книгу рецептов");
+                else cancel();
+                return true;
+            }
             if (k == GLFW.GLFW_KEY_ESCAPE && preview) { cancel(); return false; }
             if ((key.modifiers() & (GLFW.GLFW_MOD_ALT | GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT
                     | GLFW.GLFW_MOD_SUPER)) == 0) {
                 if (k == S.keys[PREVIEW]) {
                     if (preview) cancel(); else prepare(true,0);
-                } else if (k == S.keys[SORT] && S.autoSort && !guarded(client)) {
+                } else if (k == S.keys[SORT] && S.autoSort) {
                     if (preview) {
                         if (!unchanged()) stop("Инвентарь изменился");
                         else if (plan.moves.isEmpty()) stop("Уже отсортировано");
@@ -653,12 +674,15 @@ public final class VexiumClient implements ClientModInitializer {
         }
 
         void tick() {
-            if (client.currentScreen != screen) { sorting = null; return; }
-            if ((!S.autoSort || guarded(client)) && !preview) { plan = null; return; }
+            if (client.currentScreen != screen) { cancel(); sorting = null; return; }
+            if (!client.isWindowFocused()) { held = -1; cancel(); return; }
             if (noticeTicks > 0) noticeTicks--;
+            if (!S.autoSort && !preview) { cancel(); return; }
             if (plan == null) return;
-            if (!ready() || !unchanged()) { stop("Сортировка остановлена"); return; }
+            if (!ready()) { stop("Сортировка остановлена"); return; }
+            if (!unchanged()) { stop("Инвентарь изменился"); return; }
             if (preview || --delay > 0) return;
+            if (verifying) { stop("Инвентарь отсортирован"); return; }
             if (next >= plan.moves.size()) { stop("Уже отсортировано"); return; }
             Transfer t = plan.moves.get(next);
             if (!execute(t)) { stop("Сортировка остановлена"); return; }
@@ -666,7 +690,11 @@ public final class VexiumClient implements ClientModInitializer {
             expected[t.to()] = t.right();
             if (!unchanged()) { stop("Инвентарь изменился"); return; }
             delay = S.autoSortDelay;
-            if (++next == plan.moves.size()) stop("Инвентарь отсортирован");
+            if (++next == plan.moves.size()) {
+                // Give late slot corrections a chance to invalidate the local result.
+                verifying = true;
+                delay = Math.max(delay, 6);
+            }
         }
 
         void clickSlot(int id, int button) {
@@ -704,12 +732,13 @@ public final class VexiumClient implements ClientModInitializer {
         }
 
         void render(DrawContext c, int mx, int my) {
-            if (client.currentScreen != screen || client.player == null || (!S.autoSort && !preview)) return;
+            if (client.currentScreen != screen || client.player == null || (!S.autoSort && !preview && noticeTicks == 0)) return;
             var font = client.textRenderer;
             int x = screen.width/2, y = screen.height/2;
             if (!preview) {
                 if (plan == null && noticeTicks == 0) return;
                 String hint = bookOpen() ? "AutoSort · закройте книгу рецептов"
+                        : verifying ? "AutoSort · проверка инвентаря…"
                         : plan != null ? "AutoSort   " + next + " / " + plan.moves.size() + "     "+keyName(S.keys[CANCEL])+" · стоп"
                         : notice;
                 hint = font.trimToWidth(hint,screen.width-16);
@@ -745,7 +774,7 @@ public final class VexiumClient implements ClientModInitializer {
                 else label = ((S.autoSortLocked & (1L<<hover))!=0 ? "Открепить · " : "Закрепить · ") + name;
             }
             c.drawText(font,font.trimToWidth(label,204),x-99,y+56,0xFFE5B56E,false);
-            c.drawText(font,font.trimToWidth((S.autoSort && !guarded(client) ? keyName(S.keys[SORT])+" · применить" : "Только просмотр")+"    "+keyName(S.keys[CANCEL])+" · закрыть",204),x-99,y+70,VexiumScreen.WHITE,false);
+            c.drawText(font,font.trimToWidth((S.autoSort ? keyName(S.keys[SORT])+" · применить" : "Только просмотр")+"    "+keyName(S.keys[CANCEL])+" · закрыть",204),x-99,y+70,VexiumScreen.WHITE,false);
         }
     }
 
@@ -756,7 +785,9 @@ public final class VexiumClient implements ClientModInitializer {
     private static void updateFullBright(MinecraftClient client) {
         if (client == null || client.options == null) return;
 
-        if (!S.fullBright || guarded(client)) {
+        if (!S.fullBright || client.world == null || client.player == null
+                || client.currentScreen instanceof net.minecraft.client.gui.screen.option.GameOptionsScreen
+                || client.currentScreen instanceof net.minecraft.client.gui.screen.option.OptionsScreen) {
             restoreFullBright(client);
             return;
         }
@@ -773,7 +804,7 @@ public final class VexiumClient implements ClientModInitializer {
         if (Math.abs(currentGamma - targetGamma) > 0.001
                 && !writeGammaWithoutValidation(client, targetGamma)) {
             // Fail safely: do not leave a half-enabled module or corrupt options.
-            gammaOverridden = false;
+            restoreFullBright(client);
             S.fullBright = false;
             saveSettings();
             LOGGER.error("FullBright could not access the gamma option value; module disabled.");
@@ -852,7 +883,9 @@ public final class VexiumClient implements ClientModInitializer {
         SnowCover.clear();
         sorting = null;
         finishSprintInput(client);
-        stopLocalAutomation(client);
+        sprintOwner = null;
+        automationPlayer = null; // No outgoing item actions on disconnect.
+        stopAutomation(client);
         restoreFullBright(client);
         restoreZoom(client);
         if (activeWorld != null) restoreWorldOverrides(activeWorld);
@@ -1326,34 +1359,81 @@ public final class VexiumClient implements ClientModInitializer {
         }
     }
 
-    private static boolean privateWorld(MinecraftClient client) {
-        return client != null && client.getServer() != null && !client.getServer().isRemote();
+    private static boolean canAutomate(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        return p != null && client.world != null && client.interactionManager != null
+                && client.currentScreen == null && client.getOverlay() == null
+                && !client.isPaused() && client.isWindowFocused()
+                && p.isAlive() && !p.isSpectator() && !p.isCreative()
+                && p.currentScreenHandler == p.playerScreenHandler;
     }
 
-    private static void stopLocalAutomation(MinecraftClient client) {
-        finishEating(client);
-        automationPlayer = null;
-        fishRecast = false;
-        fishDelay = fishWait = eatCooldown = 0;
+    private static boolean sameSession(MinecraftClient client) {
+        return client.player != null && client.player == automationPlayer
+                && client.world != null && client.world == automationWorld;
+    }
+
+    private static boolean eatingOurFood(ClientPlayerEntity p) {
+        return eatSlot >= 0 && p.isUsingItem() && p.getActiveHand() == Hand.MAIN_HAND
+                && ItemStack.areItemsAndComponentsEqual(p.getActiveItem(), eatingFood);
+    }
+
+    // Supply input only during vanilla's tick. A real press between ticks takes priority.
+    private static void startEatingInput(MinecraftClient client) {
+        if (eatSlot < 0 || !sameSession(client) || !canAutomate(client)) return;
+        var p = client.player;
+        if (client.options.useKey.isPressed()) {
+            abandonMeal();
+            eatCooldown = 10;
+            return;
+        }
+        if (S.autoEat && eatingOurFood(p) && p.getInventory().getSelectedSlot() == eatSlot
+                && ItemStack.areItemsAndComponentsEqual(p.getMainHandStack(), eatingFood)
+                && ordinaryFood(p.getMainHandStack()) && !client.options.attackKey.isPressed()) {
+            client.options.useKey.setPressed(true);
+            suppliedUse = true;
+        }
+    }
+
+    private static void releaseEatingInput(MinecraftClient client) {
+        if (!suppliedUse) return;
+        suppliedUse = false;
+        var key = client.options.useKey;
+        // A StickyKeyBinding toggles on true and ignores false in toggle mode.
+        if (key.isPressed()) key.setPressed(client.options.getUseToggled().getValue());
+    }
+
+    private static void abandonMeal() {
+        eatingFood = ItemStack.EMPTY;
+        eatPreviousSlot = eatSlot = -1;
+        eatTicks = 0;
     }
 
     private static void finishEating(MinecraftClient client) {
-        if (client != null) {
-            if (eatOwnsKey) {
-                client.options.useKey.setPressed(false);
-                if (privateWorld(client) && client.player == automationPlayer && client.player != null
-                        && client.player.isUsingItem() && client.interactionManager != null) {
-                    client.interactionManager.stopUsingItem(client.player);
-                }
-            }
-            if (eatSlot >= 0 && client.player == automationPlayer && client.player != null
-                    && client.player.getInventory().getSelectedSlot() == eatSlot && eatPreviousSlot >= 0) {
-                client.player.getInventory().setSelectedSlot(eatPreviousSlot);
-            }
+        releaseEatingInput(client);
+        if (eatSlot >= 0 && sameSession(client) && !client.options.useKey.isPressed()) {
+            var p = client.player;
+            if (eatingOurFood(p) && client.interactionManager != null && p.isAlive())
+                client.interactionManager.stopUsingItem(p);
+            if (p.getInventory().getSelectedSlot() == eatSlot && eatPreviousSlot >= 0)
+                p.getInventory().setSelectedSlot(eatPreviousSlot);
         }
-        eatOwnsKey = false;
-        eatPreviousSlot = eatSlot = -1;
-        eatTicks = 0;
+        abandonMeal();
+    }
+
+    private static void cancelRecast() {
+        fishRecast = false;
+        recastSlot = -1;
+        fishWait = 0;
+    }
+
+    private static void stopAutomation(MinecraftClient client) {
+        finishEating(client);
+        automationPlayer = null;
+        automationWorld = null;
+        reeledHook = null;
+        cancelRecast();
+        fishDelay = eatCooldown = 0;
     }
 
     private static final net.minecraft.item.Item[] FOOD = {
@@ -1390,65 +1470,99 @@ public final class VexiumClient implements ClientModInitializer {
         }
     }
 
-    // Only the private integrated server; never send automatic actions to LAN or remote servers.
-    private static void updateLocalAutomation(MinecraftClient client) {
-        ClientPlayerEntity player = client.player;
-        if (!privateWorld(client) || player == null || client.world == null || client.interactionManager == null
-                || client.currentScreen != null || client.isPaused() || !client.isWindowFocused()
-                || !player.isAlive() || player.isSpectator() || player.isCreative()) {
-            stopLocalAutomation(client); return;
+    // Use the ordinary client interaction manager. The server decides the outcome.
+    private static void updateAutomation(MinecraftClient client) {
+        if (!canAutomate(client)) {
+            if (!sameSession(client)) {
+                stopAutomation(client);
+            } else {
+                // A short loss of focus must not make an already reeled bobber new again.
+                finishEating(client);
+                cancelRecast();
+                if (client.player.fishHook != reeledHook) reeledHook = null;
+                if (fishDelay > 0) fishDelay--;
+            }
+            return;
         }
-        if (automationPlayer != player) { stopLocalAutomation(client); automationPlayer = player; }
+        ClientPlayerEntity player = client.player;
+        if (!sameSession(client)) {
+            stopAutomation(client);
+            automationPlayer = player;
+            automationWorld = client.world;
+        }
         if (eatCooldown > 0) eatCooldown--;
         if (fishDelay > 0) fishDelay--;
+        var inv = player.getInventory();
         if (eatSlot >= 0) {
-            if (!S.autoEat || player.getInventory().getSelectedSlot() != eatSlot || !ordinaryFood(player.getMainHandStack())
-                    || !player.isUsingItem() || ++eatTicks > 80 || client.options.attackKey.isPressed()) {
-                finishEating(client); eatCooldown = 10;
-            } else {
-                client.options.useKey.setPressed(true);
+            if (!S.autoEat || inv.getSelectedSlot() != eatSlot || !ordinaryFood(player.getMainHandStack())
+                    || !eatingOurFood(player) || ++eatTicks > 80 || client.options.attackKey.isPressed()) {
+                finishEating(client);
+                eatCooldown = 10;
+            }
+            return;
+        }
+
+        if (client.options.attackKey.isPressed() || client.options.useKey.isPressed() || player.isUsingItem()) {
+            cancelRecast();
+            return;
+        }
+        var hook = player.fishHook;
+        if (hook != null && hook != reeledHook) {
+            cancelRecast();
+            reeledHook = null;
+        }
+        if (!S.fishRecast || !S.autoFish || recastSlot != inv.getSelectedSlot()) cancelRecast();
+        if (S.autoEat && eatCooldown == 0 && hook == null
+                && player.getHungerManager().getFoodLevel() <= S.eatThreshold) {
+            int selected = inv.getSelectedSlot(), found = -1;
+            int rank = Integer.MAX_VALUE;
+            for (int n=0; n<9; n++) {
+                int slot = (selected+n)%9;
+                int score = foodRank(inv.getStack(slot));
+                if (score >= 0 && score < rank) { rank = score; found = slot; }
+            }
+            if (found >= 0) {
+                eatPreviousSlot = selected;
+                eatSlot = found;
+                eatTicks = 0;
+                eatingFood = inv.getStack(found).copy();
+                inv.setSelectedSlot(found);
+                client.interactionManager.interactItem(player, Hand.MAIN_HAND);
+                if (!eatingOurFood(player)) { finishEating(client); eatCooldown = 20; }
                 return;
             }
         }
-        boolean manual = client.options.attackKey.isPressed() || client.options.useKey.isPressed() || player.isUsingItem();
-        if (manual) { fishRecast = false; fishWait = 0; return; }
-        if (S.autoEat && eatCooldown == 0 && player.fishHook == null
-                && player.getHungerManager().getFoodLevel() <= S.eatThreshold) {
-            int selected = player.getInventory().getSelectedSlot(), found = -1;
-            int rank=Integer.MAX_VALUE;
-            for (int n=0;n<9;n++) {
-                int slot=(selected+n)%9;
-                int score=foodRank(player.getInventory().getStack(slot));
-                if (score>=0 && score<rank) { rank=score; found=slot; }
-            }
-            if (found >= 0) {
-                eatPreviousSlot = selected; eatSlot = found; eatTicks = 0;
-                player.getInventory().setSelectedSlot(found);
-                client.interactionManager.interactItem(player, Hand.MAIN_HAND);
-                if (player.isUsingItem()) { eatOwnsKey = true; client.options.useKey.setPressed(true); return; }
-                finishEating(client); eatCooldown = 20;
-            }
-        }
-        if (!S.fishRecast) fishRecast = false;
-        if (!S.autoFish || biteUnavailable || !player.getMainHandStack().isOf(Items.FISHING_ROD)) {
-            fishRecast = false; fishWait = 0; return;
-        }
+
         ItemStack rod = player.getMainHandStack();
-        if (rod.isDamageable() && rod.getMaxDamage() - rod.getDamage() <= 2) { fishRecast = false; return; }
-        if (player.fishHook != null) {
-            if (fishRecast && ++fishWait > 60) { fishRecast = false; fishWait = 0; }
-            if (!fishRecast && fishDelay == 0 && fishBiting(player.fishHook)) {
-                client.interactionManager.interactItem(player, Hand.MAIN_HAND);
+        if (!S.autoFish || biteUnavailable || !rod.isOf(Items.FISHING_ROD)
+                || (rod.isDamageable() && rod.getMaxDamage() - rod.getDamage() <= 2)) {
+            cancelRecast();
+            if (hook == null) reeledHook = null;
+            return;
+        }
+
+        if (hook != null) {
+            // A delayed removal packet must not cause another pull on the same bobber.
+            if (hook == reeledHook) {
+                if (fishRecast && ++fishWait > 60) cancelRecast();
+                return;
+            }
+            if (fishDelay == 0 && !hook.isRemoved() && fishBiting(hook)) {
+                reeledHook = hook;
+                boolean accepted = client.interactionManager.interactItem(player, Hand.MAIN_HAND).isAccepted();
                 fishDelay = S.fishDelay;
                 fishWait = 0;
-                fishRecast = S.fishRecast;
+                fishRecast = accepted && S.fishRecast;
+                recastSlot = fishRecast ? inv.getSelectedSlot() : -1;
             }
-        } else if (fishRecast && fishDelay == 0) {
-            // No initial automatic cast: the player starts fishing manually.
-            fishRecast = false;
-            fishWait = 0;
-            client.interactionManager.interactItem(player, Hand.MAIN_HAND);
-            fishDelay = 20;
+        } else {
+            reeledHook = null;
+            // The first cast is manual. Recast only after the previous bobber disappeared.
+            if (fishRecast && fishDelay == 0) {
+                cancelRecast();
+                client.interactionManager.interactItem(player, Hand.MAIN_HAND);
+                fishDelay = 20;
+            }
         }
     }
 
@@ -1881,7 +1995,6 @@ public final class VexiumClient implements ClientModInitializer {
         boolean hunger = false;
         boolean session = false;
         boolean graph = false;
-        boolean serverMode = true;
         boolean fishHud = true;
         int crosshairSize = 5;
         int crosshairGap = 3;
@@ -1917,7 +2030,6 @@ public final class VexiumClient implements ClientModInitializer {
             hunger = false;
             session = false;
             graph = false;
-            serverMode = true;
             fishHud = true;
             crosshairSize = 5;
             crosshairGap = 3;
@@ -2170,7 +2282,6 @@ public final class VexiumClient implements ClientModInitializer {
         p.setProperty("extra.hunger",String.valueOf(S.hunger));
         p.setProperty("extra.session",String.valueOf(S.session));
         p.setProperty("extra.graph",String.valueOf(S.graph));
-        p.setProperty("extra.serverMode",String.valueOf(S.serverMode));
         p.setProperty("extra.fishHud",String.valueOf(S.fishHud));
         p.setProperty("extra.crosshairSize",String.valueOf(S.crosshairSize));
         p.setProperty("extra.crosshairGap",String.valueOf(S.crosshairGap));
@@ -2217,7 +2328,6 @@ public final class VexiumClient implements ClientModInitializer {
         S.hunger = bool(q,"hunger",false);
         S.session = bool(q,"session",false);
         S.graph = bool(q,"graph",false);
-        S.serverMode = bool(q,"serverMode",true);
         S.fishHud = bool(q,"fishHud",true);
         S.crosshairSize = clamp(integer(q,"crosshairSize",5),2,12);
         S.crosshairGap = clamp(integer(q,"crosshairGap",3),1,10);
@@ -2234,7 +2344,7 @@ public final class VexiumClient implements ClientModInitializer {
             S.deathCoordinates=false;
         }
         S.stars.clear();
-        for(String id:p.getProperty("favorites","").split(","))if(!id.isBlank())S.stars.add(id);
+        for(String id:p.getProperty("favorites","").split(","))if(!id.isBlank() && !id.equals("serverMode"))S.stars.add(id);
         for(int i=0;i<S.keys.length;i++) {
             int k=integer(q,KEY_IDS[i],DEFAULT_KEYS[i]);
             S.keys[i]=k>=32&&k<=348&&k!=MENU_KEY&&k!=256?k:-1;
@@ -2245,7 +2355,6 @@ public final class VexiumClient implements ClientModInitializer {
             S.scale[i]=clamp(integer(p,"hud."+i+".scale",100),60,180);
         }
     }
-    private static boolean guarded(MinecraftClient c){return S.serverMode && !privateWorld(c);}
     private static boolean snowing(){return S.weatherChanger && S.weatherPreset.equals("SNOW");}
     private static boolean fragile(ItemStack a){return S.protectTool && a.isDamageable() && a.getMaxDamage()-a.getDamage()<=S.toolLimit;}
     private static boolean bound(MinecraftClient c,int id){return S.keys[id]>=32 && isKeyDown(c,S.keys[id]);}
@@ -2266,17 +2375,16 @@ public final class VexiumClient implements ClientModInitializer {
         for(int i=0;i<SORT;i++){
             boolean down=bound(c,i), fire=down&&!pressed[i];
             pressed[i]=down;
-            if(!fire || c.currentScreen!=null || !c.isWindowFocused() || c.player==null)continue;
+            if(!fire || c.currentScreen!=null || c.getOverlay()!=null || !c.isWindowFocused() || c.player==null || c.world==null)continue;
             switch(i){
                 case WP -> saveCurrentWaypoint(c);
                 case FIND -> c.setScreen(new VexiumScreen(ITEMS_SEARCH));
                 case SHOTS -> {if(S.screenshotManager)c.setScreen(new VexiumScreen(GALLERY));}
                 case NOTICES -> {if(S.notificationCenter)c.setScreen(new VexiumScreen(LOG));}
                 case SPRINT -> {
-                    if(guarded(c)){notifyUser("Автобег отключён сетевым профилем");break;}
                     S.autoSprint=!S.autoSprint;saveSettings();notifyUser(S.autoSprint?"Автобег включён":"Автобег выключен");
                 }
-                case PROFILE -> nextProfile();
+                case PROFILE -> {nextProfile();return;}
             }
         }
     }
@@ -2305,7 +2413,8 @@ public final class VexiumClient implements ClientModInitializer {
     private static boolean hungry,worn;
     private static void tickTools(MinecraftClient c){
         hotkeys(c);
-        applyPerformanceOptions(c);applySoundDirection(c);
+        if(c.player!=null && c.world!=null){applyPerformanceOptions(c);applySoundDirection(c);}
+        else if(qualityCaptured || oldSubtitles!=null || oldDirectionalAudio!=null)restoreOptions(c);
         var p=c.player;
         if(p!=previousPlayer){
             previousPlayer=p;deathRecorded=hungry=worn=false;
@@ -2335,12 +2444,12 @@ public final class VexiumClient implements ClientModInitializer {
     }
 
     private static String fishing(MinecraftClient c){
-        if(!privateWorld(c))return "Рыбалка · нужен одиночный мир";
         var p=c.player;
         if(p==null || p.isCreative() || p.isSpectator())return "Рыбалка · пауза";
         var rod=p.getMainHandStack();
         if(!rod.isOf(Items.FISHING_ROD))return "Возьми удочку";
         if(rod.isDamageable() && rod.getMaxDamage()-rod.getDamage()<=2)return "Удочка изношена";
+        if(p.fishHook!=null && p.fishHook==reeledHook)return "Подсечка…";
         if(fishRecast)return "Заброс через "+((fishDelay+19)/20)+" с";
         return p.fishHook==null?"Забрось удочку":"Ожидание поклёвки";
     }
@@ -2368,7 +2477,7 @@ public final class VexiumClient implements ClientModInitializer {
             case 7->S.potionHud&&(edit||!c.player.getStatusEffects().isEmpty());
             case 8->S.memoryMonitor;case 9->S.graph;case 10->S.session;
             case 11->S.deathCoordinates&&!c.hasReducedDebugInfo()&&(edit||!lastDeath.isBlank());
-            case 12->S.autoFish&&S.fishHud&&(edit||privateWorld(c));
+            case 12->S.autoFish&&S.fishHud;
             default->S.notificationCenter&&(edit||(!notices.isEmpty()&&System.currentTimeMillis()-notices.peek().createdAt<4200));
         };
     }
@@ -2533,7 +2642,7 @@ public final class VexiumClient implements ClientModInitializer {
         List<Path> photos=List.of();
         final Picture picture=new Picture();
         VexiumScreen(){this(HOME);}
-        VexiumScreen(int page){super(Text.literal("VEXIUM 3.0"));this.page=page;opened=last=changed=System.nanoTime();}
+        VexiumScreen(int page){super(Text.literal("VEXIUM 3.0.1"));this.page=page;opened=last=changed=System.nanoTime();}
         @Override public boolean shouldPause(){return false;}
         @Override protected void init(){
             layout();
@@ -2646,15 +2755,13 @@ public final class VexiumClient implements ClientModInitializer {
         }
 
         void section(int p){
-            boolean safe=guarded(client);
-            String blocked=safe?"Пауза · сетевой профиль":null;
             switch(p){
                 case MOVE->{
                     title("ДВИЖЕНИЕ И КАМЕРА");
-                    flag("AutoSprint","Автобег",safe?blocked:"Обычный бег при движении вперёд",S.autoSprint,()->S.autoSprint=!S.autoSprint);
+                    flag("AutoSprint","Автобег","Обычный бег при движении вперёд",S.autoSprint,()->S.autoSprint=!S.autoSprint);
                     flag("sprintUse","Пауза с предметом","При еде и использовании предметов",S.autoSprintPauseWhileUsingItem,()->S.autoSprintPauseWhileUsingItem=!S.autoSprintPauseWhileUsingItem);
                     flag("sprintWater","Бег в воде","Разрешить при касании воды",S.autoSprintAllowWater,()->S.autoSprintAllowWater=!S.autoSprintAllowWater);
-                    flag("AutoTool","Подбор инструмента",safe?blocked:"Выбор в быстром доступе при добыче",S.autoTool,()->S.autoTool=!S.autoTool);
+                    flag("AutoTool","Подбор инструмента","Выбор в быстром доступе при добыче",S.autoTool,()->S.autoTool=!S.autoTool);
                     flag("protectTool","Беречь инструменты","Пропускать изношенные при автовыборе",S.protectTool,()->S.protectTool=!S.protectTool);
                     range("Запас прочности",S.toolLimit,1,50,1," ед.",v->S.toolLimit=v);
                     flag("Zoom","Приближение","Удерживай "+keyName(S.keys[ZOOM]),S.zoom,()->S.zoom=!S.zoom);
@@ -2663,7 +2770,7 @@ public final class VexiumClient implements ClientModInitializer {
                 }
                 case VIDEO->{
                     scene(Kind.PERF);
-                    flag("FullBright","Полная яркость",safe?blocked:"При выключении возвращает яркость",S.fullBright,()->S.fullBright=!S.fullBright);
+                    flag("FullBright","Полная яркость","При выключении возвращает яркость",S.fullBright,()->S.fullBright=!S.fullBright);
                     range("Яркость",S.fullBrightPercent,100,1000,25,"%",v->S.fullBrightPercent=v);
                     title("ПРОИЗВОДИТЕЛЬНОСТЬ");
                     flag("FPS Optimizer","Экономия ресурсов","Снижает дальность, тени и частицы",S.fpsOptimizer,()->S.fpsOptimizer=!S.fpsOptimizer);
@@ -2712,7 +2819,7 @@ public final class VexiumClient implements ClientModInitializer {
                 }
                 case ITEMS->{
                     scene(Kind.BAG);
-                    flag("AutoSort","Сортировка",safe?blocked:"В инвентаре игрока · "+keyName(S.keys[SORT]),S.autoSort,()->S.autoSort=!S.autoSort);
+                    flag("AutoSort","Сортировка","В инвентаре игрока · "+keyName(S.keys[SORT]),S.autoSort,()->S.autoSort=!S.autoSort);
                     flag("sortOnOpen","При открытии","Выключи для ручного запуска",S.sortOnOpen,()->S.sortOnOpen=!S.sortOnOpen);
                     choice("Порядок","Сначала выбранная группа",S.autoSortMode,"TYPE CATEGORY RARITY COUNT STACK NAME","Тип|Категория|Редкость|Всего|Стопка|Имя",v->S.autoSortMode=v);
                     flag("sortHotbar","Быстрый доступ","Включить девять нижних ячеек",S.autoSortIncludeHotbar&&!S.autoSortProtectHotbar,()->{
@@ -2722,7 +2829,7 @@ public final class VexiumClient implements ClientModInitializer {
                     range("Интервал",S.autoSortDelay,1,10,1," т.",v->S.autoSortDelay=v);
                     action("Снять закрепления","Закрепить · "+keyName(S.keys[PREVIEW])+" и ЛКМ по ячейке",""+Long.bitCount(S.autoSortLocked),()->confirm("unlock",()->S.autoSortLocked=0));
                     link("Найти предмет","Поиск по инвентарю",ITEMS_SEARCH);
-                    title("ТОЛЬКО ОДИНОЧНАЯ ИГРА");
+                    title("РЫБАЛКА И ПИТАНИЕ");
                     flag("AutoFish","Авторыбалка",biteUnavailable?"Недоступна в этой версии":"Первый заброс вручную",S.autoFish,()->{S.autoFish=!S.autoFish&&!biteUnavailable;fishRecast=false;});
                     flag("fishHud","Статус рыбалки","Поклёвка и повторный заброс",S.fishHud,()->S.fishHud=!S.fishHud);
                     flag("fishRecast","Повторный заброс","После успешной подсечки",S.fishRecast,()->{S.fishRecast=!S.fishRecast;fishRecast=false;});
@@ -2783,7 +2890,6 @@ public final class VexiumClient implements ClientModInitializer {
                 case CONFIG->{
                     link("Профили","Сохранение и быстрая загрузка",PROFILES);
                     link("Клавиши","Изменить назначение",KEYS);
-                    flag("serverMode","Сетевой профиль","В сети отключает автобег, автовыбор инструмента, сортировку и полную яркость",S.serverMode,()->S.serverMode=!S.serverMode);
                     flag("smoothAnimations","Плавные анимации","Переходы, переключатели и эффекты",S.smoothAnimations,()->S.smoothAnimations=!S.smoothAnimations);
                     action("Цвет интерфейса","Нажми для смены темы",new String[]{"Бирюза","Сирень","Мята","Небо","Персик","Роза"}[S.accentIndex],()->S.accentIndex=(S.accentIndex+1)%COLORS.length);
                     action("Сбросить настройки","Сохранённые профили останутся","Сброс",()->confirm("reset",()->{resetSettings();activeProfile="";message("Настройки сброшены");}));
@@ -2845,16 +2951,15 @@ public final class VexiumClient implements ClientModInitializer {
                     for(int i=0;i<photos.size();i++){int j=i;action(photos.get(i).getFileName().toString(),"Открыть снимок",i==selectedShot?"✓":"›",()->{selectedShot=j;scroll=0;});}
                 }
                 case HELP->{
-                    title("VEXIUM 3.0");
+                    title("VEXIUM 3.0.1");
                     note("Правый Shift — открыть и закрыть меню");
                     note("Звезда у переключателя — в избранное");
                     note("Наведи курсор для полной подсказки");
                     note("Поиск понимает AutoSort и «Сортировка»");
                     link("Найти модуль","Введи название функции",SEARCH);
                     link("Снег","Включи погоду и покров под открытым небом",SNOW);
-                    link("Сетевой профиль","В сети приостанавливает автобег, автовыбор инструмента, сортировку и полную яркость",CONFIG);
                     title("ИНВЕНТАРЬ");
-                    note("Автоеда и рыбалка — только в одиночном мире");
+                    note("Еда и удочка — в панели быстрого доступа");
                     note("В инвентаре закрой книгу рецептов");
                     note(keyName(S.keys[PREVIEW])+" — просмотр · ЛКМ — закрепить");
                     note(keyName(S.keys[SORT])+" — сортировка · "+keyName(S.keys[CANCEL])+" — остановить");
@@ -2914,7 +3019,7 @@ public final class VexiumClient implements ClientModInitializer {
             c.fill(px,py,px+(int)(pw*open),py+2,accent());
             c.fill(px,py+head,px+side,py+ph,SIDE);
             text(c,"VEXIUM",px+(compact?6:13),py+(compact?13:12),tabStart()-px-9,accent());
-            if(!compact)text(c,"3.0  /  1.21.11",px+13,py+29,side-16,MUTED);
+            if(!compact)text(c,"3.0.1  /  1.21.11",px+13,py+29,side-16,MUTED);
             String[] tabs={"Главная","Настройка","Помощь"};
             for(int i=0;i<3;i++){
                 int x=tabStart()+i*(tabW()+3);
@@ -3026,7 +3131,7 @@ public final class VexiumClient implements ClientModInitializer {
             if(k==Kind.PERF){
                 fpsChart(c,left+4,y+h/2,w-8,h/2-5);
                 text(c,"VEXIUM   /   "+client.getCurrentFps()+" FPS",left+10,y+9,w-18,WHITE);
-                text(c,(guarded(client)?"Сетевой профиль":privateWorld(client)?"Одиночный мир":"Свои настройки")+"   ·   "+clock(),left+10,y+23,w-18,MUTED);
+                text(c,"В игре"+"   ·   "+clock(),left+10,y+23,w-18,MUTED);
             }else if(k==Kind.BAG){
                 if(client.player!=null&&(demo==null||System.nanoTime()-demoAt>250000000L)){
                     ItemStack[] a=new ItemStack[36];

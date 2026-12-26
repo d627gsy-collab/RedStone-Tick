@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vexium — клиентский мод для Minecraft 1.21.11 на Fabric</title>
+<title>Vexium 6.0.0 — клиентский мод для Minecraft 1.21.11 на Fabric</title>
 <meta name="description" content="Попробуй редактор HUD и студию снега Vexium, изучи модули и узнай, как установить клиентский мод на Minecraft 1.21.11 с Fabric.">
 <meta name="theme-color" content="#090910">
 <link rel="icon" href="mark.svg">
-<link rel="preload" href="world.png" as="image">
+<link rel="preload" href="world.webp" as="image">
 <link rel="stylesheet" href="style.css">
 <script defer src="site.js"></script>
-<link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script><script defer src="../downloads.js"></script></head>
-<body>
+<link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script><link rel="stylesheet" href="../shared.css"></head>
+<body class="vexium">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4v15q7-1 10 1 4-2 10-1V4q-7 0-10 2v14"/></symbol>
@@ -23,14 +23,14 @@
 <symbol id="download" viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
 </svg>
 <header><div class="wrap bar">
-<a class="brand" href="../index.html#projects" aria-label="Все проекты RedStone Tick"><img src="../logo.png" alt="">RedStone Tick</a>
+<a class="rst" href="../index.html#projects" aria-label="Все моды RedStone Tick"><img src="../logo.webp" width="36" height="36" alt="">RedStone <span>Tick</span></a>
 <nav aria-label="Основная навигация" id="nav">
-<a href="#home" aria-current="location">Главная</a>
+<a href="#home" aria-current="location">Обзор</a>
 <a href="#modules">Возможности</a>
 <a href="#studio">Галерея</a><a href="#install">Установка</a>
 <a href="#faq">FAQ</a>
 </nav>
-<button class="button source" data-source><svg><use href="#code"/></svg>Загрузки</button>
+<button class="button source" data-source><svg><use href="#download"/></svg>Загрузки</button>
 <button id="burger" aria-controls="nav" aria-expanded="false" aria-label="Меню"><svg><use href="#menu"/></svg></button>
 </div></header>
 <main>
@@ -44,12 +44,12 @@ Minecraft 1.21.11 <i></i>
 <svg viewBox="0 0 24 24" fill="none" stroke="none" aria-hidden="true"><g transform="rotate(32 12 12)"><path fill="#9d8e74" d="M5 2h13v21H5z"/><path fill="#e1d6b7" d="M6 4h11v15H6z"/><path fill="#fff5df" d="M4 1h15v3H4zM4 19h15v3H4z"/><path stroke="#b6a58b" stroke-width="2" d="M6 9h11M6 13h11M7 17h10"/><path fill="#755e4a" d="M7 0h9v2H7Z"/></g></svg>Fabric
 </div>
 <h1><img src="title.svg" alt="Vexium"></h1>
-<p>Клиентский мод для Minecraft. Настрой интерфейс, погоду и управление под свой стиль игры.</p>
+<p>Настрой интерфейс, меняй погоду и сортируй инвентарь прямо в игре.</p>
 <div class="actions">
 <a class="button primary" href="vexium-1.21.11-6.0.0.jar" download><svg><use href="#download"/></svg>Скачать 6.0.0</a>
 <button class="button" data-demo="0"><svg><use href="#play"/></svg>Открыть демо</button>
 </div>
-<div role="status" data-jar-status></div><div class="hint"><kbd>Right Shift</kbd> Меню мода в игре</div>
+<div class="hint"><kbd>Right Shift</kbd> Меню мода в игре</div>
 </div>
 <div class="tools"><button id="theme" aria-label="Цвет сайта" title="Цвет сайта">◉</button><button id="clock" aria-label="Сменить время суток">☾ Ночь</button><button id="model" aria-label="Вращать 3D-персонажа">3D</button><button class="weather" role="switch" aria-checked="true" aria-label="Снег на сайте"><svg><use href="#snow"/></svg>Снег<span class="track"></span></button></div>
 </div>
@@ -72,15 +72,16 @@ Minecraft 1.21.11 <i></i>
 <section class="wrap content divided" id="profiles"><div><h2>Профили</h2><p>Сохрани свои настройки перед загрузкой. Положи файл в <code>config/vexium/profiles</code> в папке игры и перезапусти Minecraft. В меню Vexium открой «Настройки» и выбери «Профили».</p></div>
 <div class="files"><a download href="winter.properties"><strong>Полярная ночь</strong>Ровный снег, слабый ветер и полночь</a><a download href="travel.properties"><strong>Путешествие</strong>Координаты, броня, часы и зум</a><a download href="photo.properties"><strong>Для снимков</strong>Ясный закат и меньше панелей HUD</a></div></section>
 <section id="install" class="wrap content divided">
-<div><h2>Установка</h2><p>Для Minecraft Java Edition 1.21.11 с Fabric и Java 21.</p>
-<div class="note"><svg><use href="#code"/></svg><div><strong>Vexium 6.0.0</strong><p><a href="vexium-1.21.11-6.0.0.jar" download>Скачать Vexium (.jar)</a> для Minecraft 1.21.11 с Fabric.</p><button class="text-btn" data-source>К загрузкам</button></div></div></div>
+<div><h2>Установка</h2><p>Для Minecraft Java Edition 1.21.11 с Fabric и Java 21 или новее.</p>
+<div class="note"><svg><use href="#code"/></svg><div><strong>Vexium 6.0.0</strong><p><a href="vexium-1.21.11-6.0.0.jar" download>Скачать Vexium (.jar · 120 КБ)</a> для Minecraft 1.21.11 с Fabric.</p><div class="filelinks"><a download href="VexiumClient.java">Исходный код</a><button class="text-btn" data-source>Все загрузки</button></div><p class="meta">В имени файла указана версия 6.0.0. В списке модов Fabric она может отображаться как 1.0.0.</p></div></div></div>
 <ol>
-<li><h3>Установи Fabric Loader</h3><p>Открой <a href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener">установщик Fabric</a>, выбери Minecraft 1.21.11 и загрузчик 0.20.1. Создай клиентский профиль.</p></li>
-<li><h3>Добавь Fabric API и Vexium</h3><p>Скачай <a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11" target="_blank" rel="noopener">Fabric API</a> 0.141.7 для версии 1.21.11. Помести оба файла .jar в папку <code>mods</code> в каталоге игры.</p></li>
+<li><h3>Установи Fabric Loader</h3><p>Открой <a href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener">установщик Fabric</a>, выбери Minecraft 1.21.11 и загрузчик 0.20.1 или новее. Создай клиентский профиль.</p></li>
+<li><h3>Добавь Fabric API и Vexium</h3><p>Скачай <a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11" target="_blank" rel="noopener">Fabric API</a> для версии 1.21.11. Помести оба файла .jar в папку <code>mods</code> в каталоге игры.</p></li>
 <li><h3>Запусти игру</h3><p>Выбери профиль Fabric в лаунчере и войди в мир. Нажми правый Shift, чтобы открыть меню Vexium.</p></li>
 </ol>
 </section>
-<section class="wrap content divided" id="updates"><div><h2>История сайта</h2><p>В первом выпуске появились каталог модулей, демо и инструкция по установке.</p><p>В обновлении добавлены 3D-персонаж, смена времени суток, редактор HUD и профили для скачивания.</p></div><div><h2>Планы</h2><p>Идеи для следующих обновлений сайта</p><ul><li>Журнал изменений мода</li><li>Галерея снимков из игры</li><li>Экспорт настроек из демо в игровой профиль</li></ul></div></section>
+<section class="wrap content divided" id="updates"><div><h2>Управление</h2><p>Клавиши Vexium по умолчанию.</p></div>
+<dl><div><dt>Открыть меню</dt><dd><kbd>Right Shift</kbd></dd></div><div><dt>Найти модуль в меню</dt><dd><kbd>Ctrl + F</kbd></dd></div><div><dt>К началу или концу списка</dt><dd><kbd>Home / End</kbd></dd></div><div><dt>Вернуться назад</dt><dd><kbd>Esc</kbd></dd></div></dl></section>
 <section id="faq" class="wrap content divided"><h2>Частые вопросы</h2>
 <div class="questions">
 <details><summary>Как открыть меню и быстро найти модуль?</summary><p>Войди в мир, нажми правый Shift, затем Ctrl + F. Поиск понимает и русские названия, и идентификаторы модулей, например «Сортировка» и AutoSort.</p></details>
@@ -89,13 +90,13 @@ Minecraft 1.21.11 <i></i>
 <details><summary>Как сохранить разные настройки?</summary><p>Открой «Настройки», выбери «Профили», введи имя и нажми «Сохранить». Для быстрого переключения назначь клавишу действия «Следующий профиль».</p></details>
 <details><summary>Можно положить файл .java в папку mods?</summary><p>Нет. VexiumClient.java содержит код мода. Для запуска нужен собранный .jar с метаданными Fabric. Переименование файла не заменяет сборку.</p></details>
 </div></section>
-</main>
-<footer><div class="wrap"><a href="../index.html#projects" class="brand"><img src="../logo.png" alt="">RedStone Tick</a><span>Неофициальный мод для Minecraft. Не связан с Mojang или Microsoft.</span></div></footer>
+<section class="wrap related"><h2>Другие моды</h2><div class="moremods"><a href="../autobuild/index.html" style="--mod:#67efb1"><i class="backdrop" aria-hidden="true" style="background-image:url(../autobuild/thumb.webp)"></i><span>AutoBuild</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="../killaura/index.html" style="--mod:#ff6569"><i class="backdrop" aria-hidden="true" style="background-image:url(../killaura/thumb.webp)"></i><span>KillAura</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="../autototem/index.html" style="--mod:#ffce63"><i class="backdrop" aria-hidden="true" style="background-image:url(../autototem/thumb.webp)"></i><span>AutoTotem</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></main>
+<footer><div class="wrap"><a class="rst" href="../index.html#projects" aria-label="Все моды RedStone Tick"><img src="../logo.webp" width="36" height="36" alt="">RedStone <span>Tick</span></a><span>Неофициальный мод для Minecraft. Не связан с Mojang или Microsoft.</span></div></footer>
 <dialog id="source" aria-labelledby="source-title"><button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button><h2 id="source-title">Загрузки</h2>
-<p>Для игры выбери сборку .jar. Для разработки доступен исходный код VexiumClient.java.</p>
+<p>Для игры выбери JAR (120 КБ). Для разработки доступен исходный код VexiumClient.java.</p>
 <label class="version">Версия Minecraft<select id="version"><option>1.21.11 · Fabric</option></select></label>
-<label class="version">Файл<select id="filepick"><option value="vexium-1.21.11-6.0.0.jar">Vexium 6.0.0 (.jar)</option><option value="VexiumClient.java">Исходный код (.java)</option><option value="winter.properties">Полярная ночь</option><option value="travel.properties">Путешествие</option><option value="photo.properties">Для снимков</option></select></label>
-<a class="button primary" download="vexium-1.21.11-6.0.0.jar" href="vexium-1.21.11-6.0.0.jar"><svg><use href="#download"/></svg>Скачать Vexium 6.0.0</a><div role="status" data-jar-status></div></dialog>
+<label class="version">Файл<select id="filepick" autocomplete="off"><option value="vexium-1.21.11-6.0.0.jar">Vexium 6.0.0 (.jar)</option><option value="VexiumClient.java">Исходный код (.java)</option><option value="winter.properties">Полярная ночь</option><option value="travel.properties">Путешествие</option><option value="photo.properties">Для снимков</option></select></label>
+<a class="button primary" download="vexium-1.21.11-6.0.0.jar" href="vexium-1.21.11-6.0.0.jar"><svg><use href="#download"/></svg>Скачать Vexium 6.0.0</a></dialog>
 <dialog id="catalog" aria-labelledby="catalog-title"><button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button><h2 id="catalog-title">Все модули</h2><input type="search" aria-label="Поиск модулей" placeholder="Поиск по названию или функции" id="search"><div id="results"></div></dialog>
 <dialog id="demo" aria-labelledby="demo-title"><button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 <h2 id="demo-title">Демо Vexium</h2><p>Пример настроек на сайте. Изменения видны только здесь.</p>
