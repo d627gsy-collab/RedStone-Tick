@@ -8,7 +8,7 @@ function menu(open){
 }
 burger.onclick = () => menu(!nav.classList.contains('open'));
 document.addEventListener('click', e => { if (!burger.contains(e.target)) menu(false); });
-const links = $$('nav a');
+const links = $$('nav a[href^="#"]');
 function highlight(){
   let current = links.findLast(link => $(link.hash).getBoundingClientRect().top <= 114) || links[0];
   if(innerHeight + scrollY >= document.documentElement.scrollHeight-3) current = links.at(-1);
