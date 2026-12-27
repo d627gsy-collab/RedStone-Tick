@@ -1,14 +1,33 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b090a"><meta name="description" content="Моды RedStone Tick для Minecraft 1.21.11 на Fabric. Скачай Vexium, AutoBuild, KillAura и AutoTotem, посмотри демо и инструкции."><title>RedStone Tick · Проекты для Minecraft</title><link rel="icon" href="logo.webp"><link rel="stylesheet" href="main.css"><link rel="stylesheet" href="catalog.css"><script defer src="main.js"></script></head><body>
-<header><div class="wrap bar"><a class="brand" href="index.html"><img src="logo.webp" alt="">RedStone <em>Tick</em></a>
-<nav><a href="#home">Главная</a><a href="#projects">Проекты</a><a href="#about">О нас</a><a href="#faq">FAQ</a></nav>
-<button id="search" aria-label="Поиск проектов"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><span>Поиск</span><kbd>/</kbd></button><button id="menu" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div></header>
-<main><section id="home"><div class="sparks"></div><div class="wrap intro">
-<div class="eyebrow">Minecraft Java Edition · 1.21.11</div>
-<h1>RedStone <em>Tick</em></h1>
-<p>Моды и инструменты для Minecraft. От настройки интерфейса до автоматизации строительства.</p>
-<div class="actions"><a class="btn red" href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Все проекты</a><button class="btn" id="favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.9a5.6 5.6 0 0 0-8 .2L12 6l-.6-.9a5.6 5.6 0 0 0-8 .1c-2.1 2.3-1.6 5.8.6 8L12 21l8-7.8c2.4-2.4 2.7-6 .5-8.3Z"/></svg>Избранное</button></div>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedStone Tick — Minecraft-сервер и моды</title><meta name="description" content="Minecraft-сервер RedStone Tick, Vexium и AutoBuild для Fabric. Адрес сервера mc.redstonetick.fun:25618."><meta name="theme-color" content="#0b0a0c">
+<link rel="icon" href="logo.webp"><link rel="stylesheet" href="main.css"><link rel="stylesheet" href="catalog.css">
+<script src="connect.js" defer></script><script src="navigation.js" defer></script><script src="main.js" defer></script></head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="index.html"><img src="logo.webp" width="38" height="38" alt="">RedStone <em>Tick</em></a>
+<nav id="nav" aria-label="Навигация"><a href="#home" aria-current="location">Главная</a><a href="#server">Сервер</a><a href="#projects">Моды</a><a href="#about">О нас</a><a href="#faq">FAQ</a></nav>
+<div class="header-actions"><button id="search" class="mini-button" aria-label="Поиск модов и сервера"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg><span>Поиск</span><kbd>/</kbd></button><button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div>
+</div></header>
+<main>
+<section id="home" class="home-hero"><div class="sparks" aria-hidden="true"></div><div class="wrap intro">
+<p class="eyebrow">Minecraft · сервер и моды</p><h1>RedStone <em>Tick</em></h1>
+<p class="lead">Открой мир RedStone Tick. Играй на нашем сервере, настраивай Minecraft и создавай постройки.</p>
+<div class="actions"><a class="btn red" href="mc/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10c2 0 3 2 4 5l1 4c.5 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.5 1-4-2l1-4c1-3 2-5 4-5Zm0 3v4m-2-2h4m7 0h.1m3-2h.1"/></svg>Наш сервер<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a class="btn secondary" href="#projects">Скачать моды</a></div>
 </div></section>
-<section class="wrap" id="projects"><div class="row"><h2>Наши моды</h2><div class="filters"><button aria-pressed="true">Все</button><button>Клиент</button><button>Строительство</button><button>Бой</button></div></div>
+<section class="wrap" id="server" aria-labelledby="server-title">
+<div class="server-banner">
+<div class="server-picture" aria-hidden="true"></div>
+<div class="server-content">
+<p class="eyebrow mint">Многопользовательская игра</p>
+<h2 id="server-title">Мир RedStone Tick</h2><p>Добавь сервер в список Minecraft и присоединяйся к игре.</p>
+<div class="connect" data-copy-box>
+ <label for="home-ip">Адрес сервера</label>
+ <div class="connect-line"><input id="home-ip" type="text" spellcheck="false" readonly value="mc.redstonetick.fun:25618" aria-label="Полный адрес сервера"><button type="button" class="copy-btn" data-copy aria-label="Скопировать адрес сервера"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h13v13H8zM16 8V3H3v13h5"/></svg><span data-copy-text>Копировать IP</span></button></div><p class="copy-status" role="status" aria-live="polite"></p></div>
+<a class="inline mint" href="mc/index.html">Подробнее о подключении <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+</div>
+</div></section>
+<section class="wrap" id="projects"><div class="row mod-heading"><div><h2>Наши моды</h2><p class="section-sub">Minecraft Java Edition 1.21.11 · Fabric</p></div><button class="btn secondary" id="favorites"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.9a5.6 5.6 0 0 0-8 .2L12 6l-.6-.9a5.6 5.6 0 0 0-8 .2c-2.1 2.3-1.6 5.8.6 8L12 21l8-7.8c2.4-2.4 2.7-6 .5-8.3Z"/></svg>Избранное</button></div>
 <div class="cards"><article class="p0" data-name="Vexium" data-kind="Клиент" style="--mod:#c097ff">
  <a class="overview" href="vexium/index.html" data-project="vexium"><div class="cover" style="background-image:url(vexium/thumb.webp)"></div>
  <h3>Vexium<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></h3><p>Интерфейс, графика, погода и управление в одном меню.</p></a>
@@ -17,20 +36,9 @@
  <a class="overview" href="autobuild/index.html" data-project="autobuild"><div class="cover" style="background-image:url(autobuild/thumb.webp)"></div>
  <h3>AutoBuild<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></h3><p>Сохраняй постройки и собирай их по слоям в новом месте.</p></a>
  <button class="heart" aria-label="В избранное — AutoBuild" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.9a5.6 5.6 0 0 0-8 .2L12 6l-.6-.9a5.6 5.6 0 0 0-8 .1c-2.1 2.3-1.6 5.8.6 8L12 21l8-7.8c2.4-2.4 2.7-6 .5-8.3Z"/></svg></button>
- <div class="release"><small>2.0.0 · Fabric</small><a class="get" download href="autobuild/autobuild-1.21.11-2.0.0.jar" aria-label="Скачать AutoBuild 2.0.0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> JAR</a></div></article><article class="p2" data-name="KillAura" data-kind="Бой" style="--mod:#ff6569">
- <a class="overview" href="killaura/index.html" data-project="killaura"><div class="cover" style="background-image:url(killaura/thumb.webp)"></div>
- <h3>KillAura<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></h3><p>Выбирай цели для автоатаки и следи за ними на радаре.</p></a>
- <button class="heart" aria-label="В избранное — KillAura" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.9a5.6 5.6 0 0 0-8 .2L12 6l-.6-.9a5.6 5.6 0 0 0-8 .1c-2.1 2.3-1.6 5.8.6 8L12 21l8-7.8c2.4-2.4 2.7-6 .5-8.3Z"/></svg></button>
- <div class="release"><small>5.0.0 · Fabric</small><a class="get" download href="killaura/killaura-1.21.11-5.0.0.jar" aria-label="Скачать KillAura 5.0.0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> JAR</a></div></article><article class="p3" data-name="AutoTotem" data-kind="Бой" style="--mod:#ffce63">
- <a class="overview" href="autototem/index.html" data-project="autototem"><div class="cover" style="background-image:url(autototem/thumb.webp)"></div>
- <h3>AutoTotem<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></h3><p>Автоматическая замена тотема во второй руке.</p></a>
- <button class="heart" aria-label="В избранное — AutoTotem" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.9a5.6 5.6 0 0 0-8 .2L12 6l-.6-.9a5.6 5.6 0 0 0-8 .1c-2.1 2.3-1.6 5.8.6 8L12 21l8-7.8c2.4-2.4 2.7-6 .5-8.3Z"/></svg></button>
- <div class="release"><small>2.0.0 · Fabric</small><a class="get" download href="autototem/autototem-1.21.11-2.0.0.jar" aria-label="Скачать AutoTotem 2.0.0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> JAR</a></div></article></div></section>
-<section class="wrap split" id="about"><h2>О нас</h2><div><h3>RedStone Tick</h3><p>Здесь собраны наши проекты для Minecraft Java Edition. Начни с Vexium — в его демо можно расставить панели HUD, настроить снегопад и проверить сортировку инвентаря прямо в браузере.</p><a class="inline" href="vexium/index.html" data-project="vexium">Посмотреть Vexium</a></div></section>
-<section class="wrap split" id="faq"><h2>Частые вопросы</h2><div>
-<details><summary>Как скачать мод?</summary><p>Нажми JAR на карточке или открой страницу мода и нажми «Скачать». На каждой странице есть исходный код. Для Vexium также доступны три профиля настроек.</p></details>
-<details><summary>Какая версия Minecraft нужна?</summary><p>Все четыре мода рассчитаны на Minecraft Java Edition 1.21.11. Для всех сборок нужны Fabric Loader 0.20.1 или новее, Fabric API и Java 21 или новее.</p></details>
-<details><summary>Как сохранить проект?</summary><p>Нажми на сердечко в карточке. Избранное хранится в этом браузере. Повторное нажатие убирает проект из списка.</p></details>
-<details><summary>Можно ли пользоваться модами на сервере?</summary><p>Проверь правила конкретного сервера. Автоматизация строительства и боя может быть запрещена.</p></details>
-</div></section></main><footer><div class="wrap"><a class="brand" href="index.html"><img src="logo.webp" alt="">RedStone <em>Tick</em></a><span>Независимые проекты для Minecraft. Не связаны с Mojang или Microsoft.</span></div></footer>
-<dialog aria-labelledby="modal"><button id="close" aria-label="Закрыть">×</button><h2 id="modal">Поиск проектов</h2><input placeholder="Название или категория" type="search" aria-label="Поиск"><div id="results"></div></dialog></body></html>
+ <div class="release"><small>2.0.0 · Fabric</small><a class="get" download href="autobuild/autobuild-1.21.11-2.0.0.jar" aria-label="Скачать AutoBuild 2.0.0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> JAR</a></div></article></div></section>
+<section class="wrap split" id="about"><h2>О нас</h2><div><h3>RedStone Tick</h3><p>Здесь собраны наш сервер Minecraft и два инструмента для игры. Vexium позволяет настроить интерфейс и графику, а AutoBuild помогает сохранять постройки и переносить их в новый мир.</p><a class="inline" href="mc/index.html">Открыть страницу сервера <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section>
+<section class="wrap split" id="faq"><h2>Частые вопросы</h2><div><details><summary>Как скачать мод?</summary><p>Нажми «JAR» на карточке или открой страницу мода и нажми «Скачать». На каждой странице есть исходный код. Для Vexium также доступны три профиля настроек.</p></details><details><summary>Какая версия Minecraft нужна для модов?</summary><p>Vexium и AutoBuild рассчитаны на Minecraft Java Edition 1.21.11. Для сборок нужны Fabric Loader 0.20.1 или новее, Fabric API и Java 21 или новее.</p></details><details><summary>Как подключиться к серверу?</summary><p>Открой Minecraft и добавь сервер с адресом <code>mc.redstonetick.fun:25618</code>. Подробная инструкция есть на <a href="mc/index.html#join">странице сервера</a>.</p></details><details><summary>Как сохранить мод в избранное?</summary><p>Нажми на сердечко в карточке. Избранное хранится в этом браузере. Повторное нажатие убирает мод из списка.</p></details><details><summary>Можно ли пользоваться модами на сервере?</summary><p>Проверь правила конкретного сервера. Некоторые функции модов могут быть ограничены.</p></details></div></section>
+</main><footer><div class="wrap footer-row"><a class="brand" href="index.html"><img src="logo.webp" width="38" height="38" alt="">RedStone <em>Tick</em></a><div class="footer-links"><a href="index.html#projects">Моды</a><a href="mc/index.html">Сервер</a></div><span>Независимый проект. Не связан с Mojang или Microsoft.</span></div></footer>
+<dialog aria-labelledby="modal"><button id="close" aria-label="Закрыть">×</button><h2 id="modal">Поиск</h2><input placeholder="Мод, сервер или IP" type="search" aria-label="Поиск"><div id="results"></div></dialog>
+</body></html>

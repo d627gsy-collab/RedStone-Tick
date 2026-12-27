@@ -1,7 +1,7 @@
 (() => {
   const button = document.querySelector('#menu');
   const nav = document.querySelector('nav');
-  const links = Array.from(nav.querySelectorAll('a'));
+  const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
   function menu(open) {
     button.setAttribute('aria-expanded', open);
     nav.classList.toggle('open', open);
